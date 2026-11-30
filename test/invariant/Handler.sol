@@ -36,7 +36,7 @@ contract Handler is Test {
     uint256 public ghostDeposits;
     uint256 public ghostCollateralDeposits;
     uint256 public ghostFeePaidByHandler;
-    bool public ghostLossExceededDeposits;
+    bool public ghostFeeWrittenOff;
 
     constructor(Market market_, MockPriceSource price_, uint256 basePrice_) {
         market = market_;
@@ -192,7 +192,6 @@ contract Handler is Test {
         loan.mint(liquidator, amount);
         (bool ok, uint256 maxLoan) = market.maxLoanOf(target);
         bool liquidatable = ok && owed > maxLoan;
-        uint256 depositsBefore = market.deposits();
         uint256 lossBefore = market.totalLoss();
         uint256 feeWrittenBefore = market.feeWrittenOff();
         vm.prank(liquidator);
@@ -205,10 +204,10 @@ contract Handler is Test {
                 require(market.collateralOf(target) == 0, "loss without exhausted collateral");
                 require(market.loanOf(target) == 0, "loss with loan remaining");
             }
-            if (market.feeWrittenOff() > feeWrittenBefore) {
-                ghostLossExceededDeposits = true;
-                require(market.deposits() == 0, "fee written off while deposits remain");
-                require(market.totalLoss() - lossBefore == depositsBefore, "fee written off before every deposit");
+            if (market.feeWrittenOff() > feeWrittenBefore) ghostFeeWrittenOff = true;
+            // The unpaid fee bears a loss first: the lenders lose nothing while any fee is still owed.
+            if (market.totalLoss() > lossBefore) {
+                require(market.feeOwed() == 0, "lenders bore a loss while a fee was still owed");
             }
         } catch (bytes memory err) {
             if (!liquidatable) return;

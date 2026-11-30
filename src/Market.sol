@@ -15,7 +15,8 @@ import {ReceiptToken} from "./ReceiptToken.sol";
 /// @title Market
 /// @notice One LOVEH lending market. Holds the deposits, loans and collateral of this market and
 ///         nothing else. Every term is immutable. No owner, no administrative key, no pause, no
-///         upgrade. A loss in this market is written off against this market's lenders only.
+///         upgrade. A loss in this market is written off in this market only: against the fee it
+///         still owes, then against its lenders.
 ///
 /// Accounting (all in loan-token units):
 ///   deposits  D  owed to lenders, including interest earned (90 percent of interest accrued)
@@ -307,7 +308,7 @@ contract Market is IMarket, ReentrancyGuard {
         collateral -= collateralSeized;
         emit Liquidated(msg.sender, borrower, repaid, collateralSeized);
 
-        // Collateral exhausted with loan remaining: the remainder is written off against this market's lenders.
+        // Collateral exhausted with loan remaining: the remainder is written off in this market.
         if (held == 0 && loanUnitsOf[borrower] != 0) _writeOff(borrower);
 
         IERC20(collateralToken).safeTransfer(msg.sender, collateralSeized);
@@ -539,8 +540,9 @@ contract Market is IMarket, ReentrancyGuard {
     }
 
     /// @dev Write off the remaining loan of a borrower whose collateral is exhausted. The loss reduces
-    ///      the deposits of this market's lenders; only if it exceeds every deposit does the remainder
-    ///      reduce the unpaid protocol fee. It never reaches any other market.
+    ///      the unpaid protocol fee first: that fee is a share of interest accrued, and a loan written
+    ///      off never paid its interest. Only what exceeds the fee owed reduces the deposits of this
+    ///      market's lenders. A fee already paid stays paid. It never reaches any other market.
     function _writeOff(address borrower) internal {
         uint256 loanUnits = loanUnitsOf[borrower];
         uint256 loan = FixedPoint.min(_loanOf(borrower, _loans, totalLoanUnits), _loans);
@@ -549,8 +551,8 @@ contract Market is IMarket, ReentrancyGuard {
         _loans -= loan;
         _removeBorrower(borrower);
 
-        uint256 lossToLenders = FixedPoint.min(loan, _deposits);
-        uint256 lossToFee = loan - lossToLenders;
+        uint256 lossToFee = FixedPoint.min(loan, _feeOwed);
+        uint256 lossToLenders = loan - lossToFee;
         _deposits -= lossToLenders;
         _feeOwed -= lossToFee;
         totalLoss += lossToLenders;

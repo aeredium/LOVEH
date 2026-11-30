@@ -202,37 +202,64 @@ contract LiquidationTest is BaseTest {
         _assertIdentity(market);
     }
 
-    function test_lossBeyondDepositsReducesUnpaidFeeOnly() public {
-        // A market whose only lender's deposit is fully lent, so interest makes the loan exceed the deposits.
-        Market m = Market(factory.createMarket(address(loan), address(coll), address(price), 0.5e18, address(linear)));
+    /// @dev A market whose only deposit is fully lent for ten years: the loan has doubled, the fee
+    ///      owed is a tenth of the interest, just under 100, and nothing is unlent to pay it from.
+    function _marketWithAFeeOwed() internal returns (Market m) {
+        m = Market(factory.createMarket(address(loan), address(coll), address(price), 0.5e18, address(linear)));
         _deposit(m, lender2, 1000e18);
         _depositCollateral(m, borrower2, 1e18);
         _borrow(m, borrower2, 1000e18);
-        skip(10 * YEAR); // loans > deposits + unlent now; fee owed > unlent (which is zero)
+        skip(10 * YEAR);
         m.accrue();
         assertEq(m.unlent(), 0);
-        assertGt(m.loans(), m.deposits());
+        assertGt(m.feeOwed(), 99e18);
+    }
+
+    /// @dev Fault N: a loss used to reduce the deposits first and the fee owed only once every deposit
+    ///      was gone, so the fee on interest a borrower never paid was kept whole at the lenders' cost.
+    function test_N_lossSmallerThanTheFeeOwed_leavesTheDepositsWhole() public {
+        Market m = _marketWithAFeeOwed();
+        // Collateral worth 2200 against a loan of 2000 and a limit of 1100: a liquidator who repays
+        // all but 50 takes all the collateral at the incentive, and the 50 left is written off.
+        price.setPrice(2200e36);
+        uint256 depositsBefore = m.deposits();
+        uint256 feeOwedBefore = m.feeOwed();
+        uint256 loanBefore = m.loanOf(borrower2);
+        uint256 loss = 50e18;
+        _fund(loan, liquidator, loanBefore - loss, address(m));
+        vm.expectEmit(address(m));
+        emit IMarket.LossWrittenOff(borrower2, loss, 0, loss);
+        vm.prank(liquidator);
+        (, uint256 seized) = m.liquidate(borrower2, loanBefore - loss);
+        assertEq(seized, 1e18);
+        assertEq(m.loanOf(borrower2), 0);
+        assertEq(m.deposits(), depositsBefore, "the lenders lose nothing");
+        assertEq(m.totalLoss(), 0);
+        assertEq(m.feeWrittenOff(), loss);
+        assertEq(m.feeOwed(), feeOwedBefore - loss);
+        _assertIdentity(m);
+    }
+
+    function test_N_lossLargerThanTheFeeOwed_takesTheFeeOwedFirst() public {
+        Market m = _marketWithAFeeOwed();
         uint256 feeOwedBefore = m.feeOwed();
         uint256 depositsBefore = m.deposits();
         uint256 loanBefore = m.loanOf(borrower2);
         price.setPrice(1); // collateral worth nothing
         _fund(loan, liquidator, 1, address(m));
-        vm.expectEmit(true, true, true, true);
-        emit IMarket.LossWrittenOff(borrower2, loanBefore - 1, depositsBefore, loanBefore - 1 - depositsBefore);
+        uint256 loss = loanBefore - 1;
+        vm.expectEmit(address(m));
+        emit IMarket.LossWrittenOff(borrower2, loss, loss - feeOwedBefore, feeOwedBefore);
         vm.prank(liquidator);
         (uint256 repaid, uint256 seized) = m.liquidate(borrower2, 1);
         assertEq(repaid, 1);
         assertEq(seized, 1e18);
-        assertEq(m.loans(), 0);
-        assertEq(m.deposits(), 0, "every deposit is lost");
-        assertEq(m.totalLoss(), depositsBefore, "loss to lenders is every deposit");
-        assertEq(m.feeWrittenOff(), loanBefore - 1 - depositsBefore);
-        assertEq(m.feeWrittenOff(), feeOwedBefore - m.feeOwed());
-        assertGt(m.feeWrittenOff(), 0);
-        assertEq(m.feeOwed(), 1); // the one unit repaid backs one unit of fee
+        assertEq(m.feeOwed(), 0, "the fee owed is gone before any deposit is touched");
+        assertEq(m.feeWrittenOff(), feeOwedBefore);
+        assertEq(m.totalLoss(), loss - feeOwedBefore);
+        assertEq(m.deposits(), depositsBefore - (loss - feeOwedBefore));
         assertEq(m.unlent(), 1);
         _assertIdentity(m);
-        price.setPrice(PRICE);
     }
 
     function test_lossNeverTouchesAnotherMarket() public {
