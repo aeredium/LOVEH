@@ -18,6 +18,8 @@ forge test          # unit, fuzz (10,000 runs) and invariant (1,000 runs) tests,
 forge coverage
 ```
 
+Every pull request and every push to `main` runs `forge fmt --check`, `forge build` and `forge test` on forge 1.9.0 (`.github/workflows/test.yml`).
+
 Layout:
 
 - `src/` — `MarketFactory`, `Market`, `ReceiptToken`, the rate formulas under `src/rates/` (PolyForm Shield).
