@@ -95,10 +95,11 @@ interface IMarket {
     ///         with a loan token that takes a fee on transfer, `repaid` is less than the amount sent
     ///         and the difference joins the remainder written off. A repayment that would seize no
     ///         collateral is refused. If the collateral runs out with loan remaining, the remainder
-    ///         is written off in this market (`LossWrittenOff`). That can happen while the collateral is
+    ///         is written off in this market, and `LossWrittenOff` says how much of it fell on the
+    ///         lenders and how much on the unpaid fee. That can happen while the collateral is
     ///         still worth more than the loan: where it is worth less than the loan times the
-    ///         incentive, a liquidator is paid in collateral faster than the loan is repaid, the
-    ///         collateral is gone first, and what is left of the loan is written off.
+    ///         incentive, a liquidator who repays the collateral's value divided by the incentive
+    ///         takes all the collateral, and what is left of the loan is written off.
     function liquidate(address borrower, uint256 repayAmount)
         external
         returns (uint256 repaid, uint256 collateralSeized);
