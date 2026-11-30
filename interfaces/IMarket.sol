@@ -22,9 +22,7 @@ interface IMarket {
     event Liquidated(address indexed liquidator, address indexed borrower, uint256 repaid, uint256 collateralSeized);
     /// @notice A loan that could not be covered by collateral was written off. `lossToLenders` reduced
     ///         the value of this market's receipts; `lossToFee` reduced the unpaid protocol fee (only
-    ///         ever non-zero when the loss exceeded every deposit in the market). With `borrower` the
-    ///         zero address, `loan` is what the market still recorded as lent when the last loan unit
-    ///         was burned: the interest accrued on the virtual loan units, which no borrower owes.
+    ///         ever non-zero when the loss exceeded every deposit in the market).
     event LossWrittenOff(address indexed borrower, uint256 loan, uint256 lossToLenders, uint256 lossToFee);
     event FeePaid(address indexed recipient, uint256 amount);
 
@@ -113,7 +111,10 @@ interface IMarket {
 
     /// @notice Loan token owed to lenders, including interest earned.
     function deposits() external view returns (uint256);
-    /// @notice Loan token owed by borrowers, including interest owed.
+    /// @notice Loan token owed by borrowers, including interest owed. Zero whenever no loan unit is
+    ///         outstanding: the interest accrued on the virtual loan units, which no borrower owes, is
+    ///         written off when the last loan unit is burned, as `LossWrittenOff` with the zero
+    ///         address as borrower.
     function loans() external view returns (uint256);
     /// @notice Loan token held by the market and not lent.
     function unlent() external view returns (uint256);
