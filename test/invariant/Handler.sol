@@ -14,6 +14,7 @@ import {MockPriceSource} from "../mocks/MockPriceSource.sol";
 contract Handler is Test {
     uint256 internal constant WAD = 1e18;
     uint256 internal constant PRICE_SCALE = 1e36;
+    uint256 internal constant VIRTUAL_LOAN_UNITS = 1e6;
 
     Market public market;
     MockERC20 public loan;
@@ -177,15 +178,25 @@ contract Handler is Test {
         uint256 amount = bound(fraction, 1, owed + owed / 10);
         loan.mint(a, amount);
         uint256 writtenOffBefore = market.totalLoss() + market.feeWrittenOff();
+        uint256 unowedAtMost = _virtualPart();
         vm.prank(a);
         try market.repay(amount, target) {
             ++successes;
             // A repayment writes off only what no borrower owes, and only by burning the last loan unit.
-            if (market.totalLoss() + market.feeWrittenOff() > writtenOffBefore) {
+            uint256 writtenOff = market.totalLoss() + market.feeWrittenOff() - writtenOffBefore;
+            if (writtenOff != 0) {
                 ++ghostUnowedCleared;
                 require(market.totalLoanUnits() == 0, "written off on a repayment with a loan still open");
+                require(writtenOff <= unowedAtMost, "more written off than no borrower owed");
             }
         } catch {}
+    }
+
+    /// @dev The part of the loans the virtual loan units hold, rounded up: the most that no borrower
+    ///      owes, and so the most a repayment may write off when it burns the last loan unit.
+    function _virtualPart() internal view returns (uint256) {
+        uint256 units = market.totalLoanUnits() + VIRTUAL_LOAN_UNITS;
+        return (VIRTUAL_LOAN_UNITS * (market.loans() + 1) + units - 1) / units;
     }
 
     function liquidate(uint256 seed, uint256 fraction) external countCall {
@@ -202,6 +213,7 @@ contract Handler is Test {
         uint256 depositsBefore = market.deposits();
         uint256 lossBefore = market.totalLoss();
         uint256 feeWrittenBefore = market.feeWrittenOff();
+        uint256 unowedAtMost = _virtualPart();
         vm.prank(liquidator);
         try market.liquidate(target, amount) {
             ++successes;
@@ -209,10 +221,14 @@ contract Handler is Test {
             require(liquidatable, "liquidation of a sound loan succeeded");
             if (market.totalLoss() > lossBefore || market.feeWrittenOff() > feeWrittenBefore) {
                 ++ghostLossEvents;
-                // With the last loan unit burned, what no borrower owes is written off too, whether
-                // or not the collateral ran out.
-                if (market.totalLoanUnits() != 0) {
-                    require(market.collateralOf(target) == 0, "loss without exhausted collateral");
+                // With collateral left, the only loss is what no borrower owed, written off because
+                // the last loan unit was burned, and never more than the virtual units' part.
+                if (market.collateralOf(target) != 0) {
+                    require(market.totalLoanUnits() == 0, "loss without exhausted collateral");
+                    require(
+                        market.totalLoss() + market.feeWrittenOff() - lossBefore - feeWrittenBefore <= unowedAtMost,
+                        "more written off than no borrower owed"
+                    );
                 }
                 require(market.loanOf(target) == 0, "loss with loan remaining");
             }
