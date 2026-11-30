@@ -130,4 +130,9 @@ market.payFee();   // anyone; sends the fee owed, up to the unlent loan token, t
 `feeWrittenOff()`, `totalInterest()`, `totalLoss()`, `borrowerCount()`, `borrowerAt(i)` and
 `loansAboveLimit(start, count)` describe one market completely. The identity
 `unlent() + loans() == deposits() + feeOwed()` holds after every action, and
-`feePaid() + feeOwed() + feeWrittenOff()` is exactly 10 percent of `totalInterest()`.
+`feePaid() + feeOwed() + feeWrittenOff()` is exactly 10 percent of `totalInterest()`. `loans()` is
+zero whenever `totalLoanUnits()` is zero. The loan units are converted with a virtual offset, and the
+virtual units take their part of every accrual though no borrower holds them. When the last loan unit
+is burned, by a repayment or a liquidation, that part is written off as a loss is (`LossWrittenOff`
+with the zero address as borrower), so no loan stays recorded without a borrower. It is about as many
+of the loan token's smallest units as the loans have multiplied since the market last had none.

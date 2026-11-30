@@ -111,7 +111,10 @@ interface IMarket {
 
     /// @notice Loan token owed to lenders, including interest earned.
     function deposits() external view returns (uint256);
-    /// @notice Loan token owed by borrowers, including interest owed.
+    /// @notice Loan token owed by borrowers, including interest owed. Zero whenever no loan unit is
+    ///         outstanding: the interest accrued on the virtual loan units, which no borrower owes, is
+    ///         written off when the last loan unit is burned, as `LossWrittenOff` with the zero
+    ///         address as borrower.
     function loans() external view returns (uint256);
     /// @notice Loan token held by the market and not lent.
     function unlent() external view returns (uint256);
@@ -128,7 +131,8 @@ interface IMarket {
     function feeWrittenOff() external view returns (uint256);
     /// @notice All interest accrued to date; the fee paid, owed and written off sum to 10 percent of it.
     function totalInterest() external view returns (uint256);
-    /// @notice Total loss written off against this market's lenders to date.
+    /// @notice Total loss written off against this market's lenders to date, including what the
+    ///         market recorded as lent and no borrower owed when the last loan unit was burned.
     function totalLoss() external view returns (uint256);
     /// @notice Timestamp of the last accrual written to storage.
     function lastAccrual() external view returns (uint256);

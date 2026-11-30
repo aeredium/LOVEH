@@ -17,6 +17,8 @@ abstract contract MarketInvariantsBase is Test {
     uint256 internal constant WAD = 1e18;
     uint256 internal constant PRICE = 2000e36;
     uint256 internal constant YEAR = 365 days;
+    /// @dev The market's virtual loan units (`Market.VIRTUAL_LOAN_UNITS`), against one virtual unit of loans.
+    uint256 internal constant VIRTUAL_LOAN_UNITS = 1e6;
 
     address internal feeRecipient = makeAddr("AEREDIUM Foundation Limited");
     MockERC20 internal loan;
@@ -153,16 +155,24 @@ abstract contract MarketInvariantsBase is Test {
         assertEq(sum, receipt.totalSupply());
         // The value of every receipt together never exceeds the deposits.
         assertLe(market.valueOf(receipt.totalSupply()), market.deposits());
-        // The loans charged to borrowers together never fall below the loans recorded.
+        // The loans charged to borrowers, with the part the virtual loan units hold, always exceed the
+        // loans recorded: every part is rounded up, and together they are the loans and the one
+        // virtual unit of loans. No borrower owes the virtual units' part; it is written off when
+        // the last loan unit is burned.
         uint256 charged;
         for (uint256 i = 0; i < handler.actorCount(); ++i) {
             charged += market.loanOf(handler.actors(i));
         }
-        assertGe(charged, market.loans());
+        uint256 loans = market.loans();
+        uint256 virtualPart = (VIRTUAL_LOAN_UNITS * (loans + 1) + market.totalLoanUnits() + VIRTUAL_LOAN_UNITS - 1)
+            / (market.totalLoanUnits() + VIRTUAL_LOAN_UNITS);
+        assertGe(charged + virtualPart, loans + 1);
     }
 
     function invariant_lossOnlyWhenCollateralExhausted() public view {
-        if (handler.ghostLossEvents() == 0) assertEq(market.totalLoss() + market.feeWrittenOff(), 0);
+        if (handler.ghostLossEvents() == 0 && handler.ghostUnowedCleared() == 0) {
+            assertEq(market.totalLoss() + market.feeWrittenOff(), 0);
+        }
     }
 
     // ------------------------------------------------------------------ 4. isolation
