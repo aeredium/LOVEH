@@ -124,7 +124,8 @@ interface IMarket {
     function feePaid() external view returns (uint256);
     /// @notice Protocol fee accrued and not yet paid.
     function feeOwed() external view returns (uint256);
-    /// @notice Protocol fee written off: the unpaid fee bears a loss before the lenders do.
+    /// @notice Protocol fee written off: the fee still owed when a loss is written off bears it before
+    ///         the lenders do. A fee paid before that moment, by `payFee` or a withdrawal, bears none.
     function feeWrittenOff() external view returns (uint256);
     /// @notice All interest accrued to date; the fee paid, owed and written off sum to 10 percent of it.
     function totalInterest() external view returns (uint256);
