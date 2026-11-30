@@ -31,6 +31,7 @@ contract Handler is Test {
     address public lastBorrowerActor;
     bool public lastWasBorrowerAction;
     uint256 public ghostLossEvents;
+    uint256 public ghostUnowedCleared;
     uint256 public ghostLiquidations;
     uint256 public ghostBorrows;
     uint256 public ghostDeposits;
@@ -175,9 +176,15 @@ contract Handler is Test {
         if (owed == 0) return;
         uint256 amount = bound(fraction, 1, owed + owed / 10);
         loan.mint(a, amount);
+        uint256 writtenOffBefore = market.totalLoss() + market.feeWrittenOff();
         vm.prank(a);
         try market.repay(amount, target) {
             ++successes;
+            // A repayment writes off only what no borrower owes, and only by burning the last loan unit.
+            if (market.totalLoss() + market.feeWrittenOff() > writtenOffBefore) {
+                ++ghostUnowedCleared;
+                require(market.totalLoanUnits() == 0, "written off on a repayment with a loan still open");
+            }
         } catch {}
     }
 
@@ -202,7 +209,11 @@ contract Handler is Test {
             require(liquidatable, "liquidation of a sound loan succeeded");
             if (market.totalLoss() > lossBefore || market.feeWrittenOff() > feeWrittenBefore) {
                 ++ghostLossEvents;
-                require(market.collateralOf(target) == 0, "loss without exhausted collateral");
+                // With the last loan unit burned, what no borrower owes is written off too, whether
+                // or not the collateral ran out.
+                if (market.totalLoanUnits() != 0) {
+                    require(market.collateralOf(target) == 0, "loss without exhausted collateral");
+                }
                 require(market.loanOf(target) == 0, "loss with loan remaining");
             }
             if (market.feeWrittenOff() > feeWrittenBefore) {

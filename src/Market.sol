@@ -253,6 +253,7 @@ contract Market is IMarket, ReentrancyGuard {
         repaid = _pull(loanToken, FixedPoint.min(amount, loan));
         uint256 loanUnits = _settleRepayment(onBehalf, repaid, loan);
         emit Repaid(msg.sender, onBehalf, repaid, loanUnits);
+        _clearUnowedLoans();
     }
 
     // ------------------------------------------------------------------ liquidation
@@ -309,6 +310,7 @@ contract Market is IMarket, ReentrancyGuard {
 
         // Collateral exhausted with loan remaining: the remainder is written off against this market's lenders.
         if (held == 0 && loanUnitsOf[borrower] != 0) _writeOff(borrower);
+        _clearUnowedLoans();
 
         IERC20(collateralToken).safeTransfer(msg.sender, collateralSeized);
     }
@@ -556,6 +558,27 @@ contract Market is IMarket, ReentrancyGuard {
         totalLoss += lossToLenders;
         feeWrittenOff += lossToFee;
         emit LossWrittenOff(borrower, loan, lossToLenders, lossToFee);
+    }
+
+    /// @dev Once no loan unit is left, whatever `_loans` still records is owed by nobody. The virtual
+    ///      loan units take their part of every accrual as any unit does, and no borrower holds them,
+    ///      so their part stays behind when the last borrower's units are burned. It is written off
+    ///      here as any loss is, against the deposits first, so that no loan is recorded without a
+    ///      borrower, none goes on accruing interest and fee, and no lender or fee recipient is left
+    ///      with a claim that nothing backs. Does nothing while any loan unit is outstanding.
+    function _clearUnowedLoans() internal {
+        if (totalLoanUnits != 0) return;
+        uint256 unowed = _loans;
+        if (unowed == 0) return;
+        _loans = 0;
+
+        uint256 lossToLenders = FixedPoint.min(unowed, _deposits);
+        uint256 lossToFee = unowed - lossToLenders;
+        _deposits -= lossToLenders;
+        _feeOwed -= lossToFee;
+        totalLoss += lossToLenders;
+        feeWrittenOff += lossToFee;
+        emit LossWrittenOff(address(0), unowed, lossToLenders, lossToFee);
     }
 
     /// @dev Sends the fee to the fee recipient and reports whether the loan token carried the transfer
