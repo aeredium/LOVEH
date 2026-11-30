@@ -20,9 +20,9 @@ interface IMarket {
     event Borrowed(address indexed borrower, address indexed receiver, uint256 amount, uint256 loanUnits);
     event Repaid(address indexed caller, address indexed onBehalf, uint256 amount, uint256 loanUnits);
     event Liquidated(address indexed liquidator, address indexed borrower, uint256 repaid, uint256 collateralSeized);
-    /// @notice A loan that could not be covered by collateral was written off. `lossToLenders` reduced
-    ///         the value of this market's receipts; `lossToFee` reduced the unpaid protocol fee (only
-    ///         ever non-zero when the loss exceeded every deposit in the market).
+    /// @notice A loan that could not be covered by collateral was written off. `lossToFee` reduced the
+    ///         unpaid protocol fee, which bears a loss first; `lossToLenders` is what exceeded the fee
+    ///         owed and reduced the value of this market's receipts.
     event LossWrittenOff(address indexed borrower, uint256 loan, uint256 lossToLenders, uint256 lossToFee);
     event FeePaid(address indexed recipient, uint256 amount);
 
@@ -124,7 +124,8 @@ interface IMarket {
     function feePaid() external view returns (uint256);
     /// @notice Protocol fee accrued and not yet paid.
     function feeOwed() external view returns (uint256);
-    /// @notice Protocol fee written off because a loss exceeded every deposit in the market.
+    /// @notice Protocol fee written off: the fee still owed when a loss is written off bears it before
+    ///         the lenders do. A fee paid before that moment, by `payFee` or a withdrawal, bears none.
     function feeWrittenOff() external view returns (uint256);
     /// @notice All interest accrued to date; the fee paid, owed and written off sum to 10 percent of it.
     function totalInterest() external view returns (uint256);

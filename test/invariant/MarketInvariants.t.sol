@@ -82,12 +82,12 @@ abstract contract MarketInvariantsBase is Test {
     }
 
     /// @notice The fee paid plus the fee owed equals exactly 10 percent of all interest accrued. Only
-    ///         when a loss has exceeded every deposit in the market is part of the unpaid fee written
-    ///         off, and then the three together are exactly 10 percent.
+    ///         a loss writes off part of the unpaid fee, which bears it before the lenders do, and
+    ///         then the three together are exactly 10 percent.
     function invariant_feeIsExactlyTenPercentOfInterest() public view {
         uint256 tenPercent = market.totalInterest() * market.FEE() / WAD;
         assertEq(market.feePaid() + market.feeOwed() + market.feeWrittenOff(), tenPercent);
-        if (!handler.ghostLossExceededDeposits()) {
+        if (!handler.ghostFeeWrittenOff()) {
             assertEq(market.feeWrittenOff(), 0);
             assertEq(market.feePaid() + market.feeOwed(), tenPercent);
         }
@@ -215,7 +215,7 @@ abstract contract MarketInvariantsBase is Test {
             handler.successes(),
             handler.ghostLiquidations()
         );
-        console2.log("  losses, lossExceededDeposits:", handler.ghostLossEvents(), handler.ghostLossExceededDeposits());
+        console2.log("  losses, feeWrittenOff:", handler.ghostLossEvents(), handler.ghostFeeWrittenOff());
         console2.log(
             "  deposits / collateral deposits / borrows:",
             handler.ghostDeposits(),
