@@ -4,6 +4,12 @@ Lending markets on the AEREDIUM chain, with no owner, no administrative key and 
 
 Anyone may create a market by naming the token lent, the collateral accepted, the price source, the borrowing limit and the rate formula. Once created, a market is fixed for its whole life: nobody can change it, pause it or upgrade it. Lenders earn the interest borrowers pay, less a protocol fee of 10 percent written into the code and paid by the contract to the AEREDIUM Foundation, in the token the market lends. Liquidation is open to anyone, at a published discount.
 
+## What a market depends on
+
+A market is only as sound as its price source. The contract does not vet it: whoever creates a market chooses the source, and whoever lends in a market trusts it. A price source that reports a wrong price can cost that market's lenders their deposits and its borrowers their collateral. It cannot touch the deposits, loans or collateral of another market; a market that takes this market's receipt token as its collateral or loan token takes on this market's risk.
+
+The same holds for the two tokens. A market credits what it receives, so a token that takes a fee on transfer works, and a loan in it may take more than one payment to close. A token whose balances change by themselves, or that takes from the sender more than the amount sent, is not supported: it breaks the accounting of the market built on it, and of no other.
+
 ## The yield and the rate
 
 A lender's yield is roughly the borrowing rate, multiplied by the utilisation, multiplied by 0.9. Interest is charged on the loans alone, at a per-second rate the market's rate formula computes from the utilisation (loans divided by deposits); 10 percent of it is the protocol fee and the rest is added to the deposits, so every receipt redeems for more of the token lent.
