@@ -6,7 +6,7 @@ Anyone may create a market by naming the token lent, the collateral accepted, th
 
 ## Build and test
 
-The contracts are built with [Foundry](https://book.getfoundry.sh/) on Solidity 0.8.28, targeting the
+The contracts are built with [Foundry](https://book.getfoundry.sh/) on Solidity 0.8.39, targeting the
 Cancun EVM that the AEREDIUM chain's execution layer (EVMSO) supports. The only dependencies are
 forge-std and OpenZeppelin Contracts (used for `SafeERC20`, `IERC20` and `ReentrancyGuard`), pulled in
 as git submodules.

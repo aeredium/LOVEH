@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 import {BaseTest} from "./Base.t.sol";
 import {IMarketFactory} from "../interfaces/IMarketFactory.sol";

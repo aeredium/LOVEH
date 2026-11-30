@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @title IMarketFactory
 /// @notice Creates LOVEH markets. Anyone may create a market; the factory has no owner and nothing

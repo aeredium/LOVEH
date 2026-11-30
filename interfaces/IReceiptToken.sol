@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @title IReceiptToken
 /// @notice The ERC-20 receipt token of one LOVEH market. One receipt unit is a claim on a growing

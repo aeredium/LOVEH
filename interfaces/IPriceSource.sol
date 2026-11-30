@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @title IPriceSource
 /// @notice The price of one unit of a market's collateral token, in loan-token units, scaled by 1e36.
