@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 import {IRateFormula} from "../../interfaces/IRateFormula.sol";
 import {Utilisation} from "./Utilisation.sol";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @notice Plain ERC-20 for tests: anyone can mint.
 contract MockERC20 {

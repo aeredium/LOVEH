@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @title Utilisation
 /// @notice Loans divided by deposits, scaled by 1e18 and capped at 1e18. Never reverts.

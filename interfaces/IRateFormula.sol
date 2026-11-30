@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.28;
+pragma solidity 0.8.39;
 
 /// @title IRateFormula
 /// @notice A stateless formula giving the per-second borrowing rate of a market from its utilisation.
