@@ -106,12 +106,15 @@ if (priceAvailable && borrowers.length != 0) {
     // collateralSeized is worth repaid * market.liquidationIncentive() / 1e18 at the price source,
     // capped at the borrower's collateral. When the collateral is worth less than the loan, repaid
     // stops at what the collateral covers at the incentive, so repaid may be less than loans[0] and
-    // the liquidator never pays for collateral that is not there. If the collateral runs out with
-    // loan remaining, the remainder is written off against this market's lenders (event
-    // LossWrittenOff). At that cap all the collateral is taken whatever the market receives: with
-    // a loan token that takes a fee on transfer, repaid is less than the amount sent and the
-    // difference joins the remainder written off. A repayment that would seize no collateral
-    // reverts NothingSeized.
+    // the liquidator never pays for collateral that is not there. At that cap all the collateral is
+    // taken whatever the market receives: with a loan token that takes a fee on transfer, repaid is
+    // less than the amount sent and the difference joins the remainder written off. If the
+    // collateral runs out with loan remaining, the remainder is written off in this market, and
+    // the event LossWrittenOff says how much of it fell on the lenders and how much on the unpaid
+    // fee. That can happen while the collateral is still worth more than the loan: where it is
+    // worth less than loan * liquidationIncentive / 1e18, a liquidator who repays the collateral's
+    // value divided by the incentive takes all the collateral, and what is left of the loan is
+    // written off. A repayment that would seize no collateral reverts NothingSeized.
 }
 ```
 
