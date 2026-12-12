@@ -1,12 +1,14 @@
 # LOVEH
 
-Lending markets on the AEREDIUM chain, with no owner, no administrative key and no governance.
+Lending markets on the AEREDIUM chain, with no owner, no administrative key and no governance, save the naming of the price source described below.
 
 Anyone may create a market by naming the token lent, the collateral accepted, the price source, the borrowing limit and the rate formula. Once created, a market is fixed for its whole life: nobody can change it, pause it or upgrade it. Lenders earn the interest borrowers pay, less a protocol fee of 10 percent written into the code and paid by the contract to the AEREDIUM Foundation, in the token the market lends. Liquidation is open to anyone, at a published discount.
 
 ## What a market depends on
 
-A market is only as sound as its price source. The contract does not vet it: whoever creates a market chooses the source, and whoever lends in a market trusts it. A price source that reports a wrong price can cost that market's lenders their deposits and its borrowers their collateral. It cannot touch the deposits, loans or collateral of another market; a market that takes this market's receipt token as its collateral or loan token takes on this market's risk.
+A market is only as sound as its price. By ruling of 13 December 2026, the price of every market comes from one LOVEH price source: for each asset, the midpoint of the Chainlink price and the CoinGecko price, in USD. Whoever creates a market does not choose it. If one of the two sources is missing, or the two differ by more than a set bound, the last agreed price stays in place and new borrowing stops, while repayment and liquidation continue. The AEREDIUM Foundation may name a different source if one of them changes, and holds no other power over any market.
+
+The contracts in this repository do not enforce this yet. In the version deployed on the testnet, the creator of a market names its price source and the contract does not vet it, so a price source that reports a wrong price can cost that market's lenders their deposits and its borrowers their collateral. It cannot touch the deposits, loans or collateral of another market; a market that takes this market's receipt token as its collateral or loan token takes on this market's risk.
 
 The same holds for the two tokens. A market credits what it receives, so a token that takes a fee on transfer works, and a loan in it may take more than one payment to close. A token whose balances change by themselves, or that takes from the sender more than the amount sent, is not supported: it breaks the accounting of the market built on it, and of no other.
 
