@@ -466,7 +466,7 @@ contract Market is IMarket, ReentrancyGuard {
     {
         uint256 price;
         (priceAvailable, price) = _price();
-        uint256 end = FixedPoint.min(start + count, _borrowers.length);
+        uint256 end = start + FixedPoint.min(count, FixedPoint.zeroFloorSub(_borrowers.length, start));
         if (!priceAvailable || start >= end) {
             return (priceAvailable, new address[](0), new uint256[](0), new uint256[](0));
         }

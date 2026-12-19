@@ -575,6 +575,40 @@ contract MarketTest is BaseTest {
         assertEq(who.length, 0);
     }
 
+    function test_X_loansAboveLimit_returnsTheLastPageForAnyCount() public {
+        _deposit(market, lender, 10_000e18);
+        _openPosition(borrower, 1e18, 1700e18);
+        _openPosition(borrower2, 1e18, 100e18);
+        _openPosition(stranger, 1e18, 1500e18);
+        price.setPrice(PRICE * 9 / 10);
+        // A count that reaches past the last borrower returns what is left, however large the count.
+        (bool ok, address[] memory who,,) = market.loansAboveLimit(0, type(uint256).max);
+        assertTrue(ok);
+        assertEq(who.length, 1);
+        assertEq(who[0], borrower);
+        (, who,,) = market.loansAboveLimit(1, type(uint256).max);
+        assertEq(who.length, 0);
+        // A start past the last borrower returns an empty page.
+        (ok, who,,) = market.loansAboveLimit(type(uint256).max, type(uint256).max);
+        assertTrue(ok);
+        assertEq(who.length, 0);
+    }
+
+    function testFuzz_X_loansAboveLimit_neverRevertsAndMatchesTheBoundedPage(uint256 start, uint256 count) public {
+        _deposit(market, lender, 10_000e18);
+        _openPosition(borrower, 1e18, 1700e18);
+        _openPosition(borrower2, 1e18, 100e18);
+        _openPosition(stranger, 1e18, 1600e18);
+        price.setPrice(PRICE * 9 / 10);
+        uint256 total = market.borrowerCount();
+        (, address[] memory who,,) = market.loansAboveLimit(start, count);
+        // The page is the one a count cut to the borrowers left would return.
+        uint256 from = start < total ? start : total;
+        uint256 left = total - from;
+        (, address[] memory bounded,,) = market.loansAboveLimit(from, count < left ? count : left);
+        assertEq(who, bounded);
+    }
+
     function test_views_includePendingAccrual() public {
         _deposit(market, lender, 1000e18);
         _openPosition(borrower, 1e18, 500e18);
